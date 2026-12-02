@@ -4,7 +4,7 @@ Runtime dependency used by the dolt binary:
   glibc
 
 Build dependencies for this package:
-  go >= 1.25.6
+  Go 1.27.3 or newer (automatically selected by a Go >=1.21 launcher)
   gcc (cgo toolchain)
   git (module fetch fallback for VCS sources)
 
@@ -12,7 +12,7 @@ Build notes from upstream source scan:
   Upstream README builds from source with:
     go install ./cmd/dolt
   Upstream go/go.mod requires:
-    go 1.25.6
+    go 1.27.3
   Upstream README notes cgo is required, so a working C compiler
   and toolchain must be present during build.
   This SLKBUILD uses an upstream-equivalent go build command and

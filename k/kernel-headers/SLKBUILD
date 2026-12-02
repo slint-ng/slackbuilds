@@ -2,10 +2,11 @@
 # Packager: Didier Spaier didieratslintdotfr
 
 pkgname=kernel-headers
-pkgver=7.1.8
+pkgver=7.3.7
 pkgrel=1slint
 arch=x86_64
 source=("https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-${pkgver}.tar.xz")
+sha256sums=('c4cbb90c12f90d59e49320b9ab0b5e7b7de0c15dd56ede5bc0c81ba16b30e59d')
 url="https://www.kernel.org/"
 
 slackdesc=\

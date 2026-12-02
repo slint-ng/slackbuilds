@@ -1,12 +1,13 @@
 #!/bin/sh
 if [ -f /etc/fenrir.conf ]; then
+	# shellcheck disable=SC1091
 	. /etc/fenrir.conf
-	if [ ALSA_CARD ]; then
+	if [ -n "${ALSA_CARD:-}" ]; then
 		export ALSA_CARD
 	fi
 fi
 fenrir_start() {
-	if [ ! "`ps -C fenrir --noheaders|wc -l`" = "0" ]; then
+	if pgrep -x fenrir >/dev/null; then
 		echo "fenrir is already running."
 		exit
 	fi
@@ -18,20 +19,18 @@ fenrir_start() {
 	fi
 }
 fenrir_status() {
-	NBPROC="`ps -C fenrir --noheaders|wc -l`"
-	if [ "$NBPROC" = "0" ]; then
-		echo "fenrir is not running"
-	else
+	if pgrep -x fenrir >/dev/null; then
 		echo "fenrir is running"
+	else
+		echo "fenrir is not running"
 	fi
 }
 fenrir_stop() {
-	NBPROC="`ps -C fenrir --noheaders|wc -l`"
-	if [ "$NBPROC" = "0" ]; then
-		echo "fenrir is not running"
-	else
+	if pgrep -x fenrir >/dev/null; then
 		echo "Stopping fenrir..."
-		killall -9 fenrir
+		pkill -TERM -x fenrir
+	else
+		echo "fenrir is not running"
 	fi
 }
 fenrir_restart() {

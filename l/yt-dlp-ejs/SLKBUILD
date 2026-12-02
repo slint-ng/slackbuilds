@@ -1,35 +1,31 @@
-# shellcheck shell=bash disable=SC2034
+# shellcheck shell=bash disable=SC2034,SC2154
 # Maintainer: Antonio Rojas <arojas@archlinux.org>
 
 #Included in Slint by Didier Spaier didieratslintdotfr
 pkgname=yt-dlp-ejs
 pkgver=0.8.0
-pkgrel=2slint
-export srcname=ejs
+pkgrel=3slint
+export srcname=yt_dlp_ejs
 slackdesc="$pkgname (External JavaScript for yt-dlp supporting many runtimes)"
 url='https://github.com/yt-dlp/ejs'
-license=(Unlicense)
-depends=(deno
-         python)
-makedepends=(nodejs
-             python-build
-             python-hatchling
-             python-installer)
-checkdepends=(python-pytest)
-source=("https://github.com/yt-dlp/ejs/archive/refs/tags/${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('2704dfcac899fcb443d3b80cb8bb6337c5eb98d09ebf0760295d1c58e9461e53')
-docs=("LICENSE" "README.md")
+license=('Unlicense' 'MIT' 'ISC')
+depends=('deno' 'python3.11')
+makedepends=('deno' 'python-build3.11' 'python3-hatchling3.11' 'python-installer3.11')
+source=("https://github.com/yt-dlp/ejs/releases/download/${pkgver}/yt_dlp_ejs-${pkgver}.tar.gz")
+sha256sums=('d5fa1639f63b5c4af8d932495f60689d5370f1a095782c944f7f62a303eb104e')
 build() {
   cd "$SRC/$srcname-$pkgver" || return 1
-  sed -i '/"hatch-vcs"/d' pyproject.toml
-  sed -i "s/dynamic = \\[\"version\"\\]/version = \"$pkgver\"/" pyproject.toml
-  sed -i '/^\[tool\.hatch\.version\]/,/^$/d' pyproject.toml
-  sed -i '/^\[tool\.hatch\.build\.hooks\.vcs\]/,/^$/d' pyproject.toml
-  sed -i '/3\.14/d' pyproject.toml
-  sed -i '/3\.13/d' pyproject.toml
-  printf 'version = "%s"\n' "$pkgver" > yt_dlp_ejs/_version.py
-  python3.11 -m build --wheel --no-isolation
-  python3.11 -m installer --destdir="$PKG" dist/*.whl
+  sed -i \
+    -e '/"hatch-vcs"/d' \
+    -e "s/dynamic = \\[\"version\"\\]/version = \"$pkgver\"/" \
+    -e '/^\[tool\.hatch\.version\]/,/^$/d' \
+    -e '/^\[tool\.hatch\.build\.hooks\.vcs\]/,/^$/d' \
+    -e '/Programming Language :: Python :: 3\.14/d' \
+    pyproject.toml || return 1
+  printf 'version = "%s"\n' "$pkgver" > yt_dlp_ejs/_version.py || return 1
+  python3.11 -m build --wheel --no-isolation || return 1
+  python3.11 -m installer --destdir="$PKG" dist/*.whl || return 1
   install -Dm0644 yt_dlp_ejs/_version.py \
-    "$PKG/usr/lib/python3.11/site-packages/yt_dlp_ejs/_version.py"
+    "$PKG/usr/lib/python3.11/site-packages/yt_dlp_ejs/_version.py" || return 1
+  install -Dm644 LICENSE README.md -t "$PKG/usr/doc/$pkgname-$pkgver" || return 1
 }

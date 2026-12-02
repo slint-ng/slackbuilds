@@ -2,11 +2,11 @@
 # Packager: Didier Spaier didieratslintdotfr
 
 pkgname=intel-microcode
-pkgver=20260512
+pkgver=20261110
 pkgrel=1slint
 arch=noarch
 source=("https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files/archive/refs/tags/microcode-${pkgver}.tar.gz")
-sha256sums=('5a07ce745d0bd8b360a4713564d46d5e38be797316a52abedaff0761e1b02370')
+sha256sums=('989a5cd345808babee491da69ed80ae5741697bc87743a71d0ba611f3fd6afa5')
 url="https://github.com/intel/Intel-Linux-Processor-Microcode-Data-Files"
 
 slackdesc=\

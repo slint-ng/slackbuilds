@@ -8,7 +8,7 @@ Runtime dependencies used by the codex binary:
   dbus
 
 Build dependencies for this package:
-  rust and cargo (rustc 1.93 or newer)
+  rust and cargo (rustc 1.99.1 or newer)
   gcc/clang/llvm and git
   pkgconf, cmake, ninja, perl
   libcap, openssl, sqlite, dbus development files
@@ -26,3 +26,9 @@ Optional upstream development tools not required to build codex:
   cargo-nextest (packaged as d/cargo-nextest)
   pnpm (packaged as d/pnpm, requires nodejs)
   nodejs and npm
+
+For a smaller build workspace, set SLINT_USE_UPSTREAM_BINARY=yes.
+This packages the official x86_64 musl release bundle, including its
+companion programs and resources, under /usr/libexec/codex. The source
+archive supplies the license and README. No Rust compiler is needed in
+this mode. The batch update runner selects this mode by default.

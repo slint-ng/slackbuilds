@@ -1,1 +1,1 @@
-qemu,coreutils,grep,jq,procps,python3,cdrtools,usbutils,util-linux,sed,spice-gtk,swtpm,wget,xorg-xrandr,zsync,edk2-ovmf,xdg-user-dirs,socat
+qemu,coreutils,curl,grep,jq,procps-ng,python3,cdrtools,usbutils,util-linux,sed,spice-gtk,swtpm,wget,xrandr,zsync,edk2-ovmf,xdg-user-dirs,socat

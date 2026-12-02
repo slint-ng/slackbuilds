@@ -25,10 +25,11 @@
 
 # Included Slint by Didier Spaier didier@slint.fr
 
-cd $(dirname $0) ; CWD=$(pwd)
+cd -- "$(dirname -- "$0")" || exit 1
+CWD=$(pwd)
 
 PRGNAM=deno
-VERSION=${VERSION:-2.9.7}
+VERSION=${VERSION:-2.9.8}
 BUILD=${BUILD:-1}
 TAG=slint
 PKGTYPE=txz
@@ -41,7 +42,7 @@ if [ -z "$ARCH" ]; then
   esac
 fi
 
-if [ ! -z "${PRINT_PACKAGE_NAME}" ]; then
+if [ -n "${PRINT_PACKAGE_NAME}" ]; then
   echo "$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.$PKGTYPE"
   exit 0
 fi
@@ -57,13 +58,13 @@ OUTPUT=$CWD
 
 set -e
 
-rm -rf $PKG
-mkdir -p $TMP $PKG $OUTPUT
-cd $TMP
-rm -rf $PRGNAM-$VERSION
-mkdir -p $PRGNAM-$VERSION
-cd $PRGNAM-$VERSION
-unzip -q $CWD/deno-x86_64-unknown-linux-gnu.zip
+rm -rf -- "$PKG"
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$TMP"
+rm -rf -- "$PRGNAM-$VERSION"
+mkdir -p "$PRGNAM-$VERSION"
+cd "$PRGNAM-$VERSION"
+unzip -q "$CWD/deno-x86_64-unknown-linux-gnu.zip"
 
 install -Dm755 deno "$PKG"/usr/bin/deno
 install -dm755 "$PKG"/usr/share/bash-completion/completions
@@ -73,17 +74,17 @@ install -dm755 "$PKG"/usr/share/zsh/site-functions
 install -dm755 "$PKG"/usr/share/fish/vendor_completions.d
 ./deno completions fish > "$PKG"/usr/share/fish/vendor_completions.d/deno.fish
 
-find $PKG -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF \
+find "$PKG" -print0 | xargs -0 file | grep -e "executable" -e "shared object" | grep ELF \
   | cut -f 1 -d : | xargs strip --strip-unneeded 2> /dev/null || true
 
-mkdir -p $PKG/usr/doc/$PRGNAM-$VERSION
+mkdir -p "$PKG/usr/doc/$PRGNAM-$VERSION"
 cp -a \
-  $CWD/README $CWD/LICENSE.md \
-  $PKG/usr/doc/$PRGNAM-$VERSION
-cat $CWD/$PRGNAM.SlackBuild > $PKG/usr/doc/$PRGNAM-$VERSION/$PRGNAM.SlackBuild
+  "$CWD/README" "$CWD/LICENSE.md" \
+  "$PKG/usr/doc/$PRGNAM-$VERSION"
+cat "$CWD/$PRGNAM.SlackBuild" > "$PKG/usr/doc/$PRGNAM-$VERSION/$PRGNAM.SlackBuild"
 
-mkdir -p $PKG/install
-cat $CWD/slack-desc > $PKG/install/slack-desc
+mkdir -p "$PKG/install"
+cat "$CWD/slack-desc" > "$PKG/install/slack-desc"
 
-cd $PKG
-/sbin/makepkg -l y -c n $OUTPUT/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.$PKGTYPE
+cd "$PKG"
+/sbin/makepkg -l y -c n "$OUTPUT/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.$PKGTYPE"

@@ -1,10 +1,12 @@
+# shellcheck shell=bash disable=SC2034,SC2154
 #Packager: Didier Spaier <didier~at~slint~dot~fr>
 
 pkgname=orca
-pkgver=49.7
-pkgrel=2slint
+pkgver=50.3
+pkgrel=1slint
 
-source=("$pkgname-$pkgver.tar.xz")
+source=("https://download.gnome.org/sources/orca/50/$pkgname-$pkgver.tar.xz")
+sha256sums=('cc13521037519e06125ec6eb0236ffd52a6d6ff7ef538323f786fca840a3dbda')
 docs=("AUTHORS" "COPYING" "MAINTAINERS" "NEWS" "README.md")
 url=http://live.gnome.org/Orca/
 options=('nosrcpack')
@@ -32,14 +34,14 @@ build() {
 	meson setup --errorlogs \
 		--buildtype=release \
 		--infodir=/usr/info \
-		--libdir=/usr/lib${LIBDIRSUFFIX} \
+		--libdir="/usr/lib${LIBDIRSUFFIX}" \
 		--localstatedir=/var \
 		--mandir=/usr/man \
 		--prefix=/usr \
 		--sysconfdir=/etc \
 		_build
 	PATH="$pythonShimDir:$PATH" meson compile -C _build
-	PATH="$pythonShimDir:$PATH" meson install -C _build --destdir=$PKG
+	PATH="$pythonShimDir:$PATH" meson install -C _build --destdir="$PKG"
 	# No autostart but orca will be started:
 	# - at system level by gdm or lightdm if wished
 	# - by the user in graphical environments if ~/autostart/startorca.desktop
@@ -47,11 +49,11 @@ build() {
 	# The a11y parameters are copied from orcaprofile in ~/.profile
 	# by usersettings during installation if sound was used, or by the
 	# script orca-on shipped in the slint-misc package.
-	rm -rf $startdir/pkg/etc/xdg
-	mkdir -p $startdir/pkg/usr/share/orca
-	chmod -R 755 $startdir/pkg/usr/share
-	cp $startdir/orcaprofile $startdir/pkg/usr/share/orca/
-	chmod -R 644 $startdir/pkg/usr/share/orca/orcaprofile
+	rm -rf "$PKG/etc/xdg"
+	mkdir -p "$PKG/usr/share/orca"
+	chmod -R 755 "$PKG/usr/share"
+	cp "$startdir/orcaprofile" "$PKG/usr/share/orca/"
+	chmod 644 "$PKG/usr/share/orca/orcaprofile"
 	find "$PKG" -type f -perm /111 -exec sed -i \
 		-e "1s;^#!$pythonShimDir/python3$;#!/usr/bin/python3.11;" \
 		-e '1s;^#!/usr/bin/python3$;#!/usr/bin/python3.11;' {} +

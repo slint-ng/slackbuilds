@@ -1,0 +1,23 @@
+Wine Access is an x86_64 Wine-hosted accessibility helper for Cthulhu
+and screen readers implementing its D-Bus protocol. It supplies MSAA
+control access, NVDA Controller and Tolk compatibility, UIA notification
+forwarding, window review, and native 64-bit and 32-bit hooks.
+
+Slint's wine-staging package supplies both the runtime and the Wine
+development tools required to build this package. The native hook DLLs
+also require both MinGW-w64 GCC cross compilers (64-bit and 32-bit).
+Slint's package index does not currently provide those compilers; the
+build-time MinGW-w64 package is available from Alien Bob's Slackware
+repository:
+
+  https://alien.slackbook.org/slackware/slackbuilds/MinGW-w64/
+
+The MinGW toolchain is needed only to build wine-access and is not a
+runtime dependency. Keep all five installed helper files from the same
+build together below /usr/libexec/wine-access.
+
+Slint's Wine 7.9 headers do not provide the UI Automation client
+interfaces used by the optional Blizzard bootstrapper control reader.
+That application-specific reader is disabled on Slint. MSAA controls,
+NVDA Controller and Tolk, UIA notifications, review, and the native
+32-bit and 64-bit hooks remain enabled.

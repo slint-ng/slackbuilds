@@ -1,1 +1,1 @@
-gstreamer,gst-plugins-base,gst-plugins-good,python-daemonize,dbus-python,python-evdev,pygobject3,python-pexpect,python-pyenchant,python-pyperclip,python-pyte,python-pyudev,pyxdg,python-xlib,setproctitle,speech-dispatcher
+alsa-lib,glibc,libevdev,libvterm,libX11,speech-dispatcher

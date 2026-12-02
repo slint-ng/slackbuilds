@@ -3,12 +3,13 @@
 # Maintainer: Storm Dragon <storm_dragon@stormux.org>
 
 pkgname=openevv-git
-sourceCommit=520585138206f1692c619ae2b45856cbbe4255b3
-pkgver="r817.${sourceCommit:0:7}"
+# Upstream v0.7, with the snapshot version kept monotonic for existing users.
+_commit=7ffd7549e985a46ac1dcb0264c95b9111cbde304
+pkgver="r979.${_commit:0:7}"
 pkgrel=1slint
 arch=('x86_64')
 url="https://github.com/mudb0y/openevv"
-license=('MIT' 'LicenseRef-IBM-Proprietary')
+license=('MIT' 'LicenseRef-IBM-Proprietary' 'LicenseRef-ETI-Proprietary')
 depends=('speech-dispatcher')
 makedepends=('gcc' 'make' 'pkg-config' 'python3' 'speech-dispatcher')
 optdepends=(
@@ -16,15 +17,17 @@ optdepends=(
   'pulseaudio: alternate command-line playback through paplay'
   'alsa-utils: fallback command-line playback through aplay'
 )
-source=("https://github.com/mudb0y/openevv/archive/$sourceCommit.tar.gz")
+source=("https://github.com/mudb0y/openevv/archive/$_commit.tar.gz")
+sha256sums=('df5c6ef06e7c6abd6740681ac343ed296d407a558f74c195641219d4afa9cfaf')
 options=('nosrcpack' 'noautodotnew')
 
 slackdesc=(
 #|-----handy-ruler------------------------------------------------------|
 "$pkgname (Open implementation of IBM Embedded ViaVoice)"
 "OpenEVV provides command-line speech synthesis and a native Speech"
-"Dispatcher output module. This development snapshot includes US and"
-"UK English, German, Spanish, French, and Italian languages."
+"Dispatcher output module. This v0.7 snapshot includes all twelve"
+"language variants, including Finnish and Brazilian Portuguese."
+"Speech Dispatcher offers eleven variants; Japanese is CLI-only."
 "The openevv-say helper can play speech through PipeWire, PulseAudio,"
 "or ALSA, and can also write synthesized speech to a WAV file."
 )
@@ -52,9 +55,9 @@ doinst() {
 }
 
 build() {
-  sourceDir="$SRC/openevv-520585138206f1692c619ae2b45856cbbe4255b3"
-  languages='lang/enus lang/dede lang/engb lang/eses lang/esus lang/frfr lang/frca lang/itit'
-  languageSuffix='enus-dede-engb-eses-esus-frfr-frca-itit'
+  sourceDir="$SRC/openevv-$_commit"
+  languages='lang/enus lang/engb lang/dede lang/eses lang/esus lang/frfr lang/frca lang/itit lang/plpl lang/jajp lang/fifi lang/ptbr'
+  languageSuffix='enus-engb-dede-eses-esus-frfr-frca-itit-plpl-jajp-fifi-ptbr'
   moduleDir="$PKG/usr/lib${LIBDIRSUFFIX}/speech-dispatcher-modules"
   docDir="$PKG/usr/doc/$pkgname-$pkgver"
   smokeWav="$SRC/openevv-package-smoke.wav"
@@ -72,17 +75,23 @@ build() {
 
   make -j"${numjobs:-1}" \
     CFLAGS="${SLKCFLAGS:-} ${LDFLAGS:-}" \
+    CCACHE= \
     RULES=c LANGS="$languages" all speechd || return 1
 
   build/evv -o "$smokeWav" 'OpenEVV package test.' || return 1
   [ -s "$smokeWav" ] || return 1
   rm -f "$smokeWav"
-  OPENEVV_EXPECT_LANGUAGES=8 python3 \
+  # All twelve variants are linked. Upstream deliberately hides Japanese from
+  # Speech Dispatcher until its module supports Japanese text conversion.
+  python3 "$startdir/check-languages.py" build/evv \
+    --module "build/sd_openevv-$languageSuffix" \
+    --config speechd/openevv.conf || return 1
+  OPENEVV_EXPECT_LANGUAGES=11 python3 \
     test/speechd.py \
     "build/sd_openevv-$languageSuffix" \
     speechd/openevv.conf || return 1
   bash test/speechd-enable.sh || return 1
-  make RULES=c LANGS="$languages" say-test || return 1
+  make CCACHE= RULES=c LANGS="$languages" say-test || return 1
 
   install -Dm0755 build/evv "$PKG/usr/bin/evv" || return 1
   install -Dm0755 build/openevv-say \
@@ -103,6 +112,8 @@ build() {
     docs/speech-dispatcher.md \
     docs/using.md \
     "$docDir/" || return 1
+  install -m0644 "$startdir/check-languages.py" \
+    "$docDir/check-languages.py" || return 1
 }
 
 # vim: set ts=2 sw=2 et:

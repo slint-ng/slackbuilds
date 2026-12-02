@@ -2,7 +2,7 @@
 # Included in Slint by Didier Spaier didieratslintdotfr
 
 pkgname=cargo-nextest
-pkgver=0.9.129
+pkgver=0.9.152
 _tag="$pkgname-$pkgver"
 pkgrel=1slint
 arch=('x86_64' 'aarch64')
@@ -18,11 +18,22 @@ license=('Apache-2.0' 'MIT')
 depends=('glibc')
 makedepends=('rust' 'cargo')
 source=("https://github.com/nextest-rs/nextest/archive/refs/tags/${_tag}.tar.gz")
-sha256sums=('4ea6afeebe539c935a3a8c5d248b16d6024aab834cc9ba45cf9c250bae524171')
+sha256sums=('b93dfdf2c5d187f0154e71ee86bcfc40e8ea39abfe7bf20f95f1fa05c12afb2f')
 docs=("README.md" "LICENSE-MIT" "LICENSE-APACHE")
 options=("nosrcpack")
 
+if [ "${SLINT_USE_UPSTREAM_BINARY:-no}" = yes ]; then
+  source+=("https://github.com/nextest-rs/nextest/releases/download/${_tag}/cargo-nextest-${pkgver}-x86_64-unknown-linux-musl.tar.gz")
+  sha256sums+=('521c5f790ed07ee69d0a88403d9d86a8c8ab27977f12fc73f22aa4e7e14a0f71')
+  makedepends=()
+fi
+
 build() {
+  if [ "${SLINT_USE_UPSTREAM_BINARY:-no}" = yes ]; then
+    cd "$SRC/nextest-$pkgname-$pkgver" || return 1
+    install -Dm755 "$SRC/cargo-nextest" "$PKG/usr/bin/cargo-nextest" || return 1
+    return 0
+  fi
   case "${ARCH:-$(uname -m)}" in
     x86_64) _cargo_target="x86_64-unknown-linux-gnu" ;;
     aarch64) _cargo_target="aarch64-unknown-linux-gnu" ;;

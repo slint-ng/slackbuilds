@@ -1,17 +1,12 @@
-As orca should be built against python3.11:
+Orca 50.3 requires Python >= 3.10 and AT-SPI >= 2.56.0. This recipe
+uses /usr/bin/python3.11 and a temporary PATH shim during Meson setup,
+compilation, and installation. No system Python symlink or Meson package
+replacement is needed.
 
-1. meson built against 3.11 should be installed.
-   As such a meson package is stored in ../meson, do this as root:
-   cd ../meson
-   upgradepkg --reinstall *txz
-   To revert after having built orca:
-   slapt-get -i --reinstall meson
+Orca 51.2 still accepts Python >= 3.10, but requires AT-SPI >= 2.58.6
+and its Python overrides. Slint currently has AT-SPI 2.58.1, so keep
+this recipe on 50.3 until the accessibility stack can be updated.
 
-2. Also /usr/bin/python3 should link to /usr/bin/python3.11, so as root type
-   cd /usr/bin
-   ln -sf python3.11 python3
-   Revert to /usr/bin/python3.9 after having built orca. Still as root, type:
-   ln -sf python3.9 python3
-
-
-
+Upstream requirements:
+https://gitlab.gnome.org/GNOME/orca/-/blob/50.3/meson.build
+https://gitlab.gnome.org/GNOME/orca/-/blob/51.2/meson.build

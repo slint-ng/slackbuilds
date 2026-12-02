@@ -48,6 +48,25 @@ Each package directory typically contains `<pkg>.SlackBuild`, `<pkg>.info`,
 - Repository mirror updates are not synced from this VM. Prepare packages and
   matching `.dep` files in `/home/storm/staging`; the user copies that staging
   directory to their main machine before running mirror update/upload workflows.
+- `build-package.sh --only` does not load plain `pkgname.dep` metadata;
+  explicitly stage it under the built artifact's matching `.dep` filename.
+- The installed `slkbuild` 1.4 does not verify `sha256sums` arrays. Update
+  runners must verify remote sources before invoking it. Use isolated recipe
+  copies for batch builds to keep generated files out of the working tree.
+- `makepkg -l y` moves symlinks into `install/doinst.sh`; package-content
+  checks must account for these installation-time links.
+- `slkbuild` does not normalize ownership under `/usr/libexec`; explicitly
+  chown copied upstream bundles to root:root. When repackaging existing
+  archives, avoid running its man-page compression on already compressed
+  symlinks, which can append a second `.gz` suffix.
+- `slkbuild` automatically renames files under `/etc` to `.new` and emits
+  preservation logic. Install plain names in recipes, or set the
+  `noautodotnew` option when handling `.new` files manually.
+- The home directory has a Git repository. Isolated builds beneath it should
+  set `GIT_CEILING_DIRECTORIES` to the workspace root; Go builds from source
+  archives should use `-buildvcs=false` to avoid inheriting unrelated VCS data.
+- When rebuilding an unreleased version whose upstream tag has moved, refresh
+  cached source archives; `slkbuild` reuses an existing archive by filename.
 
 ## Landing the Plane (Session Completion)
 

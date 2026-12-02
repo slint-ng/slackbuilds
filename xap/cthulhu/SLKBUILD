@@ -2,64 +2,56 @@
 # Packager: Storm Dragon <storm_dragon@stormux.org>
 
 pkgname=cthulhu
-pkgver=2026.09.09
-pkgrel=2slint
-source=("empty-settings-default-profile.patch")
+pkgver=2026.12.01
+pkgrel=1slint
+_commit=fee0f8198e5764a0a6775703d9a3262f34eef5ff
+source=()
 url="https://git.stormux.org/storm/cthulhu"
 options=('nosrcpack')
 
 depends=(
   'at-spi2-core'
   'brltty'
-  'cthulhu-wine-access'
-  'gobject-introspection'
-  'gsettings-desktop-schemas'
+  'dbus'
+  'gdk-pixbuf2'
+  'glibc'
+  'glib2'
   'gstreamer'
   'gst-plugins-base'
   'gst-plugins-good'
   'gtk+3'
-  'hicolor-icon-theme'
   'liblouis'
-  'libwnck3'
-  'pango'
-  'python-requests'
-  'python-atspi'
-  'pycairo3.11'
-  'python3-dasbus'
-  'pygobject3.11'
-  'python3-pluggy'
-  'python3-tomlkit'
-  'setproctitle3.11'
-  'socat'
+  'libX11'
+  'libXfixes'
+  'libXi'
+  'libXres'
+  'libXtst'
+  'libxkbcommon'
   'speech-dispatcher'
-  'xkbcomp'
-  'xmodmap'
-  'python3-pyautogui'
-  'python3-msgpack'
-  'python3-tornado'
-  'python3-pillow'
-  'python-pdf2image'
-  'python-pytesseract'
-  'python-scipy'
-  'python-webcolors'
-  'python-xlib'
-  'tesseract'
-  'tesseract-data'
+  'xclip'
 )
 makedepends=(
+  'gcc'
   'git'
-  'meson'
-  'ninja'
-  'pandoc'
+  'google-go-lang'
+  'pkg-config'
 )
+optdepends=(
+  'git: discover and update Tentacle repositories'
+  'tesseract: OCR engine'
+  'tesseract-data: OCR language data'
+  'wine-access: Wine, Proton, NVDA Controller, and Tolk integration'
+)
+
 slackdesc=\
 (
 #|-----handy-ruler------------------------------------------------------|
-"cthulhu (Screen reader for blind or visually impaired users)"
+"cthulhu (Desktop screen reader written in Go)"
 ""
-"Cthulhu is a screen reader for individuals who are blind or visually"
-"impaired, forked from Orca. It provides a way to access applications"
-"and toolkits that support the AT-SPI (e.g., the GNOME desktop)."
+"Cthulhu is a desktop-agnostic screen reader for people who are blind"
+"or visually impaired. It provides speech, Braille, web navigation,"
+"OCR, extensible Tentacles, and access to applications supporting the"
+"AT-SPI accessibility interface."
 ""
 "Homepage: https://git.stormux.org/storm/cthulhu"
 ""
@@ -68,100 +60,55 @@ slackdesc=\
 )
 
 doinst() {
-if [ -x /usr/bin/update-desktop-database ]; then
-  /usr/bin/update-desktop-database -q usr/share/applications >/dev/null 2>&1
-fi
-
-if [ -e usr/share/icons/hicolor/icon-theme.cache ]; then
-  if [ -x /usr/bin/gtk-update-icon-cache ]; then
-    /usr/bin/gtk-update-icon-cache usr/share/icons/hicolor >/dev/null 2>&1
+  if [ -x /usr/bin/glib-compile-schemas ]; then
+    /usr/bin/glib-compile-schemas usr/share/glib-2.0/schemas \
+      >/dev/null 2>&1
   fi
-fi
 }
 
 build() {
-  cd "$SRC" || exit 1
+  cd "$SRC" || return 1
   rm -rf "$pkgname-$pkgver"
-  git clone -b "$pkgver" https://git.stormux.org/storm/cthulhu.git "$pkgname-$pkgver"
-  cd "$pkgname-$pkgver" || exit 1
-  patch -p1 < "$startdir/empty-settings-default-profile.patch"
+  git clone --depth 1 --branch "$pkgver" \
+    https://git.stormux.org/storm/cthulhu.git \
+    "$pkgname-$pkgver" || return 1
+  cd "$pkgname-$pkgver" || return 1
+  [ "$(git rev-parse HEAD)" = "$_commit" ] || return 1
 
-  chown -R root:root .
-  find -L . \
-    \( -perm 777 -o -perm 775 -o -perm 750 -o -perm 711 -o -perm 555 \
-    -o -perm 511 \) -exec chmod 755 {} \; -o \
-    \( -perm 666 -o -perm 664 -o -perm 640 -o -perm 600 -o -perm 444 \
-    -o -perm 440 -o -perm 400 \) -exec chmod 644 {} \;
+  mkdir -p "$SRC/go-build" "$SRC/go-mod" "$SRC/go-tmp" || return 1
+  export CGO_ENABLED=1
+  export GOTOOLCHAIN=auto
+  export CGO_CPPFLAGS="$CPPFLAGS"
+  export CGO_CFLAGS="$SLKCFLAGS"
+  export CGO_CXXFLAGS="$SLKCFLAGS"
+  export CGO_LDFLAGS="$LDFLAGS"
+  export GOCACHE="$SRC/go-build"
+  export GOMODCACHE="$SRC/go-mod"
+  export GOTMPDIR="$SRC/go-tmp"
+  export GOFLAGS='-buildmode=pie -trimpath -ldflags=-linkmode=external -mod=readonly -modcacherw'
 
-  mkdir -p "$PKG/usr/share/glib-2.0/schemas"
-  cp "$startdir/toggle.screenreader.gschema.xml" "$PKG/usr/share/glib-2.0/schemas"
-  mkdir -p "$PKG/usr/libexec"
-  cp "$startdir/toggle_screenreader.sh" "$PKG/usr/libexec"
-  chmod 755 "$PKG/usr/libexec/toggle_screenreader.sh"
+  go build -o build/cthulhu ./cmd/cthulhu || return 1
+  go build -tags brlapi -o build/cthulhu-braille \
+    ./cmd/cthulhu-braille || return 1
+  go build -o build/cthulhu-input-helper \
+    ./cmd/cthulhu-input-helper || return 1
 
-  rm -rf build
-  export PYTHON=/usr/bin/python3.11
-  if [ ! -x /usr/bin/python3.11 ]; then
-    echo "$pkgname build requires /usr/bin/python3.11" >&2
-    exit 1
-  fi
-  pythonShimDir="$(mktemp -d)"
-  ln -s /usr/bin/python3.11 "$pythonShimDir/python3"
+  install -Dm755 build/cthulhu "$PKG/usr/bin/cthulhu" || return 1
+  install -Dm755 build/cthulhu-braille \
+    "$PKG/usr/bin/cthulhu-braille" || return 1
+  install -Dm755 build/cthulhu-input-helper \
+    "$PKG/usr/bin/cthulhu-input-helper" || return 1
+  install -Dm644 "$startdir/toggle.screenreader.gschema.xml" \
+    "$PKG/usr/share/glib-2.0/schemas/toggle.screenreader.gschema.xml" \
+    || return 1
+  install -Dm755 "$startdir/toggle_screenreader.sh" \
+    "$PKG/usr/libexec/toggle_screenreader.sh" || return 1
 
-  PATH="$pythonShimDir:$PATH" \
-  CFLAGS="$SLKCFLAGS" \
-  CXXFLAGS="$SLKCFLAGS" \
-  meson setup build \
-    -Dwine-access=disabled \
-    --prefix=/usr \
-    --libdir=/usr/lib"${LIBDIRSUFFIX}" \
-    --sysconfdir=/etc \
-    --localstatedir=/var \
-    --buildtype=release
-
-  PATH="$pythonShimDir:$PATH" meson compile -C build -j "$numjobs"
-  PATH="$pythonShimDir:$PATH" DESTDIR="$PKG" meson install -C build
-  rm -rf "$pythonShimDir"
-
-  mkdir -p "$PKG/usr/doc/$pkgname-$pkgver"
-  pandoc README.md -o "$PKG/usr/doc/$pkgname-$pkgver/README.html"
-  pandoc README.md -o "$PKG/usr/doc/$pkgname-$pkgver/README.pdf"
-  pandoc "$startdir/Cthulhu_and_Orca.md" -o \
-    "$PKG/usr/doc/$pkgname-$pkgver/Cthulhu_and_Orca.html"
-  pandoc "$startdir/Cthulhu_and_Orca.md" -o \
-    "$PKG/usr/doc/$pkgname-$pkgver/Cthulhu_and_Orca.pdf"
-  cp -a COPYING ChangeLog NEWS README.md \
-    "$PKG/usr/doc/$pkgname-$pkgver"
-  sed 's#Cthulhu Authors#Orca authors#' AUTHORS > \
-    "$PKG/usr/doc/$pkgname-$pkgver/AUTHORS"
-  cp "$startdir/SLKBUILD" \
-    "$PKG/usr/doc/$pkgname-$pkgver/SLKBUILD"
-
-  sed -i \
-    -e "1s|^#!/usr/bin/python3$|#!/usr/bin/python3.11|" \
-    -e "1s|^#!/usr/bin/env python3$|#!/usr/bin/python3.11|" \
-    "$PKG/usr/bin/$pkgname"
-  cthulhuLauncher="$PKG/usr/bin/$pkgname"
-  tmpLauncher="$(mktemp)"
-  awk '
-    /if pythondir is None:/ {
-      print "        if pythondir is None:"
-      print "            for candidate_dir in sys.path:"
-      print "                if not candidate_dir:"
-      print "                    continue"
-      print "                if os.path.exists(os.path.join(candidate_dir, '\''cthulhu'\'', '\''__init__.py'\'')):"
-      print "                    pythondir = candidate_dir"
-      print "                    break"
-    }
-    {
-      print
-      if ($0 ~ /possible_pythondirs = \[/) {
-        print "            os.path.join(prefix, '\''lib64'\'', python_version, '\''site-packages'\''),"
-        print "            os.path.join('\''/usr'\'', '\''lib64'\'', python_version, '\''site-packages'\''),  # System lib64 fallback"
-        print "            os.path.join('\''/usr/local'\'', '\''lib64'\'', python_version, '\''site-packages'\''),  # /usr/local lib64 fallback"
-      }
-    }
-  ' "$cthulhuLauncher" > "$tmpLauncher"
-  mv "$tmpLauncher" "$cthulhuLauncher"
-  chmod 755 "$PKG/usr/bin/$pkgname"
+  install -Dm644 AUTHORS CONTRIBUTING.md LICENSE README.md \
+    -t "$PKG/usr/doc/$pkgname-$pkgver" || return 1
+  install -Dm644 "$startdir/Cthulhu_and_Orca.md" \
+    "$startdir/README" "$startdir/SLKBUILD" \
+    -t "$PKG/usr/doc/$pkgname-$pkgver" || return 1
 }
+
+# vim: set ts=2 sw=2 et:

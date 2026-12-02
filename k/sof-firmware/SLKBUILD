@@ -2,11 +2,11 @@
 # Packager: Didier Spaier didieratslintdotfr
 
 pkgname=sof-firmware
-pkgver=2025.12.2
+pkgver=2026.09.2
 pkgrel=1slint
 arch=noarch
 source=("https://github.com/thesofproject/sof-bin/releases/download/v${pkgver}/sof-bin-${pkgver}.tar.gz")
-sha256sums=('533f63e3a6d94c09ce05a782657b675fa683ff20787c0979226cf563ec79f517')
+sha256sums=('5f7bc30b2b5c1e6b0da55a33fc44e2b7f56ae9b06952edcde614f51ef6b943e1')
 url="https://github.com/thesofproject/sof-bin"
 
 slackdesc=\
@@ -59,6 +59,12 @@ build() {
   for i in sof-tplg/*; do
     [ -e "$i" ] || continue
     cp -aL "$i" "$PKG/lib/firmware/intel/sof-tplg/" || return 1
+  done
+
+  # Preserve the upstream IPC4 layout used by newer Intel audio devices.
+  for i in sof-ipc4 sof-ipc4-tplg sof-ipc4-lib sof-ace-tplg; do
+    [ -d "$i" ] || continue
+    cp -a "$i" "$PKG/lib/firmware/intel/" || return 1
   done
 
   alsatplg -c /usr/share/alsa/topology/hda-dsp/skl_hda_dsp_generic-tplg.conf \

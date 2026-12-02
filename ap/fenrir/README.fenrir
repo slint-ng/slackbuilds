@@ -1,29 +1,29 @@
-fenrir is a console screen reader similar in features to espeakup or
-speechd-up, that can use all voices available through Speech Dispatcher.
+Fenrir is a console screen reader that can use Speech Dispatcher and
+all voices configured through it. This release is written in Go.
 
-Currently it has to be run as root. The script /etc/rc.c/rc.fenrir
-allows to manage the fenrir daemon.
+Console mode normally runs as root. The /etc/rc.d/rc.fenrir script can
+manage the daemon. To start Fenrir and enable it at startup, run as
+root:
 
-To start fenrir and have it running at startup, type as root:
-speak-with fenrir
-This will also disable espeakup and speech-up that conflict with fenrir.
+  speak-with fenrir
 
-To just start fenrir type as root:
-service start fenrir
+This also disables espeakup and speech-up, which conflict with Fenrir.
+To start it only for the current session, run as root:
 
-To (re)configure fenrir, type as root or using sudo:
-configure-fenrir
+  service start fenrir
 
-This will edit the main configuration file:
-/etc/fenrirscreenreader/settings/settings.conf
+The system configuration is:
 
-Please read the comments it includes to know how to set fenrir,
-especially the synthesizer to use through speech-dispatcher the default
-voice or language and the languages between which you might want to be
-able to switch on the fly.
+  /etc/fenrirscreenreader/settings/settings.toml
 
-To know more, vist this repository:
-https://git.stormux.org/storm/fenrir/
-and read:
-https://git.stormux.org/storm/fenrir/src/branch/master/README.md
+On upgrades, review settings.toml.new before replacing a customized
+configuration. Keyboard layouts and punctuation profiles are below
+/etc/fenrirscreenreader. Sound themes and scripts are installed below
+/usr/share. Audio setup tools and the optional Python message bridge are
+installed in /usr/share/fenrirscreenreader/tools.
 
+Fenrir can also run without root inside a supported X11 terminal:
+
+  fenrir -x
+
+See README.md and user.md in this package's documentation directory.

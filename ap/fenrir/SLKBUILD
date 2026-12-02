@@ -1,59 +1,102 @@
 # shellcheck shell=bash disable=SC2034,SC2154
 # Maintainer: Storm Dragon <storm_dragon@linux-a11y.org>
 # Contributor: Didier Spaier
-pkgname='fenrir'
-pkgver=2026.09.09
-pkgrel=2slint
+
+pkgname=fenrir
+pkgver=2026.12.01
+pkgrel=1slint
 source=("https://git.stormux.org/storm/fenrir/archive/${pkgver}.tar.gz")
+sha256sums=('6e0eb488ab084b01f0dd169d5ee75b3690cbb7585792448600534e75b1609284')
+url="https://git.stormux.org/storm/fenrir"
+
+depends=(
+  'alsa-lib'
+  'glibc'
+  'libevdev'
+  'libvterm'
+  'libX11'
+  'speech-dispatcher'
+)
+makedepends=(
+  'gcc'
+  'google-go-lang'
+  'libvterm'
+  'pkg-config'
+)
+optdepends=(
+  'enchant: spell checking'
+  'libusb: native DECtalk USB support'
+  'pipewire: PulseAudio-compatible sound service'
+  'pulseaudio: sound service'
+  'python3: Codex message bridge'
+  'socat: control a running Fenrir process'
+  'xclip: synchronize with the X11 clipboard'
+)
+
 slackdesc=\
 (
 #|-----handy-ruler------------------------------------------------------|
-"$pkgname (A user space console screen reader written in python3)"
-"Developers: Storm Dragon, Chrys and contributors."
-"Home page: https://git.stormux.org/storm/fenrir"
+"fenrir (Console screen reader written in Go)"
+""
+"Fenrir is a user-space Linux console screen reader. It also supports"
+"running inside an X11 terminal without root privileges. Fenrir offers"
+"screen review, speech, sound icons, spell checking, clipboards,"
+"application overrides, and remote control."
+""
+"Homepage: https://git.stormux.org/storm/fenrir"
+""
+""
+""
 )
-
-
-docs=("CREDITS" "LICENCE" "README.fenrir" "fenrir-user-guide.html" "fenrir-user-guide.pdf")
-license=('LGPL')
-depends=('gstreamer'
-  'gst-plugins-base'
-  'gst-plugins-good'
-  'python'
-  'python-daemonize'
-  'dbus-python'
-  'python-evdev'
-  'pygobject3'
-  'python-pexpect'
-  'python-pyenchant'
-  'python-pyperclip'
-  'python-pyte'
-  'python-pyudev'
-  'pyxdg'
-  'python-xlib'
-  'setproctitle'
-  'speech-dispatcher')
-optdepends=('socat: Control running Fenrir screenreader'
-  'sox: sound driver'
-  'xclip: for copy to X session clipboard')
-makedepends=('python-setuptools')
-doinst (){
-	(cd /usr/sbin || return 1
-	ln -sf /usr/share/fenrirscreenreader/tools/configure_fenrir.py ./configure-fenrir
-	)
-}
 
 build() {
   cd "$SRC/fenrir" || return 1
-  python3 setup.py install --force-settings --root="$PKG" --optimize=1
-  mkdir -p "$PKG/etc/rc.d" "$PKG/usr/doc/${pkgname}-${pkgver}"
-  mkdir -p "$PKG/usr/share/fenrirscreenreader/scripts"
-  chmod -R 755 "$PKG/usr/share/fenrirscreenreader/scripts"
-  cp "$startdir/README.fenrir" "$PKG/usr/doc/${pkgname}-${pkgver}"
-  cp "$startdir/rc.fenrir" "$PKG/etc/rc.d/"
-#  cp "$startdir/fenrir.conf" "$PKG/etc"
-  chmod 644 "$PKG/etc/rc.d/rc.fenrir"
 
+  mkdir -p "$SRC/go-build" "$SRC/go-mod" "$SRC/go-tmp" \
+    "$SRC/toolchain-cache" || return 1
+  export CGO_ENABLED=1
+  export CGO_CPPFLAGS="$CPPFLAGS"
+  export CGO_CFLAGS="$SLKCFLAGS"
+  export CGO_CXXFLAGS="$SLKCFLAGS"
+  export CGO_LDFLAGS="$LDFLAGS"
+  export GOCACHE="$SRC/go-build"
+  export GOMODCACHE="$SRC/go-mod"
+  export GOTMPDIR="$SRC/go-tmp"
+  export XDG_CACHE_HOME="$SRC/toolchain-cache"
+
+  ./build-fenrir.sh --output "$SRC/build/fenrir" -- \
+    -buildvcs=false -buildmode=pie -trimpath -mod=readonly -modcacherw \
+    -ldflags=-linkmode=external || return 1
+
+  "$SRC/build/fenrir" --config config/settings/settings.toml \
+    --check-config || return 1
+
+  install -Dm755 "$SRC/build/fenrir" "$PKG/usr/bin/fenrir" || return 1
+  install -Dm755 "$startdir/rc.fenrir" \
+    "$PKG/etc/rc.d/rc.fenrir" || return 1
+  install -Dm644 config/settings/settings.toml \
+    "$PKG/etc/fenrirscreenreader/settings/settings.toml" || return 1
+  install -Dm644 config/keyboard/*.toml \
+    -t "$PKG/etc/fenrirscreenreader/keyboard" || return 1
+  install -Dm644 config/punctuation/*.toml \
+    -t "$PKG/etc/fenrirscreenreader/punctuation" || return 1
+  install -Dm755 config/scripts/* \
+    -t "$PKG/usr/share/fenrirscreenreader/scripts" || return 1
+  install -Dm755 tools/*.sh tools/*.py \
+    -t "$PKG/usr/share/fenrirscreenreader/tools" || return 1
+  mkdir -p "$PKG/usr/share/sounds/fenrir/default" || return 1
+  cp -a config/sound/default/. \
+    "$PKG/usr/share/sounds/fenrir/default/" || return 1
+
+  install -Dm644 docs/fenrir.1 "$PKG/usr/man/man1/fenrir.1" || return 1
+  install -Dm644 CREDITS LICENSE README.md docs/user.md docs/user.txt \
+    -t "$PKG/usr/doc/$pkgname-$pkgver" || return 1
+  install -Dm644 docs/audio-recovery.md \
+    "$PKG/usr/doc/$pkgname-$pkgver/docs/audio-recovery.md" || return 1
+  install -Dm644 "$startdir/README.fenrir" \
+    "$PKG/usr/doc/$pkgname-$pkgver/README.Slint" || return 1
+  install -Dm644 "$startdir/SLKBUILD" \
+    "$PKG/usr/doc/$pkgname-$pkgver/SLKBUILD" || return 1
 }
 
 # vim: set ts=2 sw=2 et:

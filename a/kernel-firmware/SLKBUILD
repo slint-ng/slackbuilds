@@ -5,8 +5,8 @@
 # Included in Slint and adapted by Didier Spaier didieratslintdotfr
 
 pkgname=kernel-firmware
-_fwdate=20260810
-_fwcommit=2135b2f
+_fwdate=20261124
+_fwcommit=c46910a
 pkgver="${_fwdate}_${_fwcommit}"
 pkgrel=1slint
 arch=noarch
@@ -14,6 +14,7 @@ source=(
   "https://www.kernel.org/pub/linux/kernel/firmware/linux-firmware-${_fwdate}.tar.xz"
   "kernel.firmware"
 )
+sha256sums=('2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54' 'SKIP')
 url="https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git"
 _srcname="linux-firmware-${_fwdate}"
 

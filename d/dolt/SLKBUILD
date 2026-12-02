@@ -2,7 +2,7 @@
 # Included in Slint by Didier Spaier didieratslintdotfr
 
 pkgname=dolt
-pkgver=1.82.4
+pkgver=2.7.8
 pkgrel=1slint
 arch=('x86_64' 'aarch64')
 slackdesc=\
@@ -16,9 +16,9 @@ slackdesc=\
 url="https://github.com/dolthub/dolt"
 license=('Apache-2.0')
 depends=('glibc')
-makedepends=('go>=1.25.6' 'gcc' 'git')
+makedepends=('google-go-lang' 'gcc' 'git')
 source=("https://github.com/dolthub/dolt/archive/v${pkgver}/dolt-${pkgver}.tar.gz")
-sha256sums=('f01b49d5e1dc649e3c6cbd8ce338d690422ea6e330d0fb474f3bb0196c3a080d')
+sha256sums=('62d331ff6dcc637fdba212e4f34eb7f62ddaa6a00b40e8cf27e29870f7f868fb')
 docs=('README.md' 'LICENSE' 'go/Godeps/LICENSES')
 options=('nosrcpack')
 
@@ -35,9 +35,14 @@ build() {
 
   # Upstream requires cgo for dolt builds.
   export CGO_ENABLED=1
+  export GOTOOLCHAIN=auto
+  export GOTMPDIR="$PWD/.gotmp"
+  mkdir -p "$GOTMPDIR" || exit 1
 
   go build \
+    -buildvcs=false \
     -trimpath \
+    -modcacherw \
     -mod=readonly \
     -o build/dolt \
     ./cmd/dolt || exit 1

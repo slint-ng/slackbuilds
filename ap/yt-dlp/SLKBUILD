@@ -4,7 +4,7 @@
 # Included in Slint by Didier Spaier didieratslintdotfr
 
 pkgname=yt-dlp
-pkgver=2026.08.19
+pkgver=2026.11.23
 pkgrel=1slint
 slackdesc=\
 (
@@ -16,22 +16,26 @@ slackdesc=\
 )
 url="https://github.com/yt-dlp/yt-dlp"
 license=("Unlicense")
-depends=("python")
-makedepends=("python-build" "python-hatchling" "python-installer" "python-wheel")
-source=("https://github.com/yt-dlp/yt-dlp/archive/${pkgver}/yt-dlp-${pkgver}.tar.gz")
-sha256sums=('a0779c45179a846986a852bce31bddbe9259b594574f75c0ec146d0567058f7e')
+depends=('python3.11' 'yt-dlp-ejs')
+makedepends=('python-build3.11' 'python3-hatchling3.11' 'python-installer3.11')
+source=("https://github.com/yt-dlp/yt-dlp/releases/download/${pkgver}/yt-dlp.tar.gz")
+sha256sums=('8f757547e94c723415fd82bb5da857d8e1b24be2e34218890dfaac134907723e')
 
 build() {
-  cd "$SRC/${pkgname}-${pkgver}" || return 1
-  sed -i "/Programming Language :: Python :: 3.14/d" pyproject.toml
-  python3.11 -m build --wheel --no-isolation
-  python3.11 -m installer --destdir "$PKG" dist/*.whl
+  cd "$SRC/$pkgname" || return 1
+  # Slint's trove-classifiers predates these classifiers. Keep Python >=3.11.
+  sed -i \
+    -e '/Programming Language :: Python :: 3\.1[45]/d' \
+    -e 's@"share/man/man1/yt-dlp.1"@"man/man1/yt-dlp.1"@' \
+    -e "s@share/doc/yt_dlp/README.txt@doc/$pkgname-$pkgver/README.txt@" \
+    pyproject.toml || return 1
+  python3.11 -m build --wheel --no-isolation || return 1
+  python3.11 -m installer --destdir "$PKG" dist/*.whl || return 1
 
-  mkdir -p "$PKG/usr/man/man1"
-  gzip -9c < "$startdir/$pkgname.1" > "$PKG/usr/man/man1/$pkgname.1.gz"
+  gzip -9 "$PKG/usr/man/man1/$pkgname.1" || return 1
 
-  mkdir -p "$PKG/usr/doc/${pkgname}-${pkgver}"
-  cp -a LICENSE ./*.md "$PKG/usr/doc/${pkgname}-${pkgver}"
+  mkdir -p "$PKG/usr/doc/${pkgname}-${pkgver}" || return 1
+  cp -a LICENSE ./*.md "$PKG/usr/doc/${pkgname}-${pkgver}" || return 1
 }
 
 # vim: set ts=2 sw=2 et:

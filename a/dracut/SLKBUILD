@@ -1,10 +1,11 @@
-# shellcheck shell=bash disable=2034
+# shellcheck shell=bash disable=SC2034,SC2154
 # Packager: sektor
 
 pkgname=dracut
-pkgver=108
+pkgver=113
 pkgrel=1slint
-source=("https://github.com/dracut-ng/dracut-ng/archive/refs/tags/${pkgver}.tar.gz")
+source=("https://github.com/dracut-ng/dracut/archive/refs/tags/${pkgver}.tar.gz")
+sha256sums=('a476ed20c8675ab6fd760a8210b2393afca0321d411747f3976f54fbb4b436b3')
 url="https://github.com/dracut-ng/dracut"
 docs=("AUTHORS" "COPYING" "README.md" "dracut.conf.d")
 slackdesc=\
@@ -21,12 +22,15 @@ slackdesc=\
 "dracut:"
 "dracut:"
 )
-_srcname="dracut-ng-${pkgver}"
+_srcname="dracut-${pkgver}"
 build() {
     cd "${_srcname}" || return 1
   # Let's put libs in /usr/lib${LIBDIRSUFFIX} as does Slackware
   # although does it really matter?
-  sed -i "s|/usr/lib/dracut|/usr/lib${LIBDIRSUFFIX}/dracut|g" ./*.sh
+  sed -i \
+    -e "s|/usr/lib/dracut|/usr/lib${LIBDIRSUFFIX}/dracut|g" \
+    -e "s|/\\.\\./lib/dracut|/../lib${LIBDIRSUFFIX}/dracut|g" \
+    ./*.sh || return 1
   ./configure \
     --prefix=/usr \
     --libdir="/usr/lib${LIBDIRSUFFIX}" \
@@ -35,6 +39,6 @@ build() {
     --mandir=/usr/man \
     --infodir=/usr/info \
     || return 1
-  make -j"${NUMJOBS}" || make || return 1
-  make install DESTDIR="$PKG"
+  make -j"${numjobs}" || make || return 1
+  make install DESTDIR="$PKG" || return 1
 }

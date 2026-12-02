@@ -1,0 +1,86 @@
+# shellcheck shell=bash disable=SC2034,SC2154
+# Packager: Storm Dragon <storm_dragon@stormux.org>
+
+pkgname=wine-access
+pkgver=2026.10.31
+pkgrel=1slint
+source=()
+url="https://git.stormux.org/storm/wine-access"
+options=('nosrcpack')
+
+depends=(
+  'glib2'
+  'libxcb'
+  'wine-staging'
+)
+makedepends=(
+  'MinGW-w64'
+  'cmake'
+  'gcc'
+  'gcc-g++'
+  'git'
+  'make'
+  'pkg-config'
+  'wine-staging'
+)
+optdepends=(
+  'cthulhu: screen reader integration'
+  'orca: screen reader integration through the packaged extension'
+)
+
+slackdesc=\
+(
+#|-----handy-ruler------------------------------------------------------|
+"wine-access (Wine accessibility helper for screen readers)"
+""
+"Wine Access exposes standard Wine controls and forwards NVDA"
+"Controller, Tolk, and UIA notifications to a supported Linux screen"
+"reader. It includes native 64-bit and 32-bit hooks for menus, editors,"
+"and application notifications."
+""
+"Homepage: https://git.stormux.org/storm/wine-access"
+""
+""
+""
+)
+
+build() {
+  cd "$SRC" || return 1
+  rm -rf "$pkgname-$pkgver" build
+  git clone --depth 1 --branch "$pkgver" \
+    https://git.stormux.org/storm/wine-access.git \
+    "$pkgname-$pkgver" || return 1
+  cd "$pkgname-$pkgver" || return 1
+  patch -p1 < "$startdir/wine-7.9-compat.patch" || return 1
+  sed -i \
+    -e 's/\[in\] const SYMBOL_LEVEL/[in] SYMBOL_LEVEL/' \
+    -e 's/\[in\] const SPEECH_PRIORITY/[in] SPEECH_PRIORITY/' \
+    -e 's/\[in\] const boolean/[in] boolean/' \
+    nvdaController.idl || return 1
+  cd "$SRC" || return 1
+
+  cmake -S "$pkgname-$pkgver" -B build \
+    -DCMAKE_TOOLCHAIN_FILE="$SRC/$pkgname-$pkgver/winelib-toolchain.cmake" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_FLAGS="$SLKCFLAGS" \
+    -DCMAKE_CXX_FLAGS="$SLKCFLAGS" \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DCMAKE_INSTALL_LIBEXECDIR=libexec \
+    -DWINE_ACCESS_INSTALL_DIR:PATH=libexec/wine-access \
+    -DBUILD_TESTING=OFF || return 1
+  cmake --build build --parallel "$numjobs" || return 1
+  DESTDIR="$PKG" cmake --install build || return 1
+
+  chmod 755 "$PKG/usr/libexec/wine-access/wine-access.exe" || return 1
+  install -Dm644 "$pkgname-$pkgver/LICENSE" \
+    "$pkgname-$pkgver/README.md" \
+    -t "$PKG/usr/doc/$pkgname-$pkgver" || return 1
+  install -Dm644 "$pkgname-$pkgver/orca/README.md" \
+    "$PKG/usr/doc/$pkgname-$pkgver/orca/README.md" || return 1
+  install -Dm644 "$pkgname-$pkgver"/orca/wine_access/*.py \
+    -t "$PKG/usr/share/wine-access/orca/wine_access" || return 1
+  install -Dm644 "$startdir/README" "$startdir/SLKBUILD" \
+    -t "$PKG/usr/doc/$pkgname-$pkgver" || return 1
+}
+
+# vim: set ts=2 sw=2 et:

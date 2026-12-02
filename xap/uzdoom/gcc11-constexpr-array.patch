@@ -1,0 +1,32 @@
+Use a fixed array for the compile-time duplicate-name check. GCC 11's
+libstdc++ does not implement constexpr std::vector.
+
+--- a/src/utility/name.cpp
++++ b/src/utility/name.cpp
+@@ -28,7 +28,7 @@
+ #include <cstdint>
+ #include <string.h>
+ #include <string_view>
+-#include <vector>
++#include <array>
+ 
+ #include "name.h"
+ #include "m_crc32.h"
+@@ -45,7 +45,7 @@
+ 	};
+ 
+ 	size_t i = 0;
+-	std::vector<std::pair<uint32_t, size_t>> hashes = {
++	auto hashes = std::to_array<std::pair<uint32_t, size_t>>({
+ 		#define xx(n) { CalcCRC32(#n, tolower), i++ },
+ 		#define xy(n, s) { CalcCRC32(s, tolower), i++ },
+ 		#define xa(a, n)
+@@ -53,7 +53,7 @@
+ 		#undef xx
+ 		#undef xy
+ 		#undef xa
+-	};
++	});
+ 
+ 	std::sort(hashes.begin(), hashes.end());
+ 
