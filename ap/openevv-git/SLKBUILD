@@ -6,7 +6,7 @@ pkgname=openevv-git
 # Upstream v0.7, with the snapshot version kept monotonic for existing users.
 _commit=7ffd7549e985a46ac1dcb0264c95b9111cbde304
 pkgver="r979.${_commit:0:7}"
-pkgrel=1slint
+pkgrel=2slint
 arch=('x86_64')
 url="https://github.com/mudb0y/openevv"
 license=('MIT' 'LicenseRef-IBM-Proprietary' 'LicenseRef-ETI-Proprietary')
@@ -17,8 +17,10 @@ optdepends=(
   'pulseaudio: alternate command-line playback through paplay'
   'alsa-utils: fallback command-line playback through aplay'
 )
-source=("https://github.com/mudb0y/openevv/archive/$_commit.tar.gz")
-sha256sums=('df5c6ef06e7c6abd6740681ac343ed296d407a558f74c195641219d4afa9cfaf')
+source=("https://github.com/mudb0y/openevv/archive/$_commit.tar.gz"
+        'speechd-sample-rate.patch')
+sha256sums=('df5c6ef06e7c6abd6740681ac343ed296d407a558f74c195641219d4afa9cfaf'
+            '1a8270a8bcc22923a75bffafead90f718c902c6fd4c566987c411997c4c942b1')
 options=('nosrcpack' 'noautodotnew')
 
 slackdesc=(
@@ -63,6 +65,9 @@ build() {
   smokeWav="$SRC/openevv-package-smoke.wav"
 
   cd "$sourceDir" || return 1
+
+  # Keep the sample rate independent of Wideband, as in the Stormux package.
+  patch -Np1 -i "$SRC/speechd-sample-rate.patch" || return 1
 
   # Rebuild all package outputs and archives so stale members can never carry
   # over when this recipe is refreshed to a newer development snapshot.
