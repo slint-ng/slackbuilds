@@ -1,0 +1,42 @@
+# shellcheck shell=bash disable=SC2034,SC2154
+
+pkgname=gsettings-desktop-schemas
+pkgver=51.0
+pkgrel=1slint
+source=("https://download.gnome.org/sources/$pkgname/${pkgver%%.*}/$pkgname-$pkgver.tar.xz")
+sha256sums=('1e2419a5f21d26c324b28ae1c00e29e9175e8b596fff385a04c2172b36652226')
+url="https://gitlab.gnome.org/GNOME/gsettings-desktop-schemas"
+depends=('glib2')
+makedepends=('meson' 'ninja' 'gettext-tools' 'gobject-introspection')
+docs=('AUTHORS' 'COPYING' 'NEWS' 'README')
+options=('nosrcpack')
+slackdesc=(
+"gsettings-desktop-schemas (GSettings schemas)"
+""
+"gsettings-desktop-schemas contains a collection of GSettings schemas"
+"for settings shared by various components of a desktop."
+)
+
+build() {
+  cd "$pkgname-$pkgver" || return 1
+  CFLAGS="$SLKCFLAGS" CXXFLAGS="$SLKCFLAGS" \
+    meson setup _build \
+      --prefix=/usr \
+      --libdir="/usr/lib${LIBDIRSUFFIX}" \
+      --sysconfdir=/etc \
+      --localstatedir=/var \
+      --mandir=/usr/man \
+      --buildtype=release \
+      -Dintrospection=true || return 1
+  meson compile -C _build || return 1
+  meson test -C _build --print-errorlogs || return 1
+  meson install -C _build --destdir="$PKG" || return 1
+  glib-compile-schemas --strict --dry-run \
+    "$PKG/usr/share/glib-2.0/schemas" || return 1
+}
+
+doinst() {
+  if [ -x usr/bin/glib-compile-schemas ]; then
+    chroot . /usr/bin/glib-compile-schemas /usr/share/glib-2.0/schemas/
+  fi
+}

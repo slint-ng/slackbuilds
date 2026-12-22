@@ -1,0 +1,26 @@
+Shared desktop GSettings schemas, including the color-scheme key used by
+Orca's preferences window. The installation script regenerates the shared
+schema cache; do not ship gschemas.compiled in this package.
+
+Build with build-package.sh --no-install --only in an isolated recipe copy.
+Verify the source archive against sha256sums before invoking slkbuild.
+Stage gsettings-desktop-schemas.dep under the package's matching filename
+when using --only, which does not load plain dependency files.
+
+Validation (2026-12-22, Slint x86_64, Orca 50.3):
+- Source SHA256 matched GNOME's published checksum.
+- bash -n and shellcheck passed. An isolated fakeroot slkbuild -X build
+  produced gsettings-desktop-schemas-51.0-x86_64-1slint.txz.
+- Meson reports no upstream tests. Strict schema validation passed for
+  the packaged schemas; GIR and typelib files were also included.
+- Verified root ownership and absence of a packaged gschemas.compiled.
+- Installed with upgradepkg; color-scheme and a11y.interface/high-contrast
+  settings were readable. Runtime dependency glib2 exists in Slint's index.
+- Before upgrade, orca --setup aborted on the missing a11y.interface
+  schema. After upgrade, its Screen Reader preferences window was
+  viewable (1160x646) and remained alive in Xvfb with a private D-Bus
+  session, temporary XDG directories, and GSETTINGS_BACKEND=memory.
+- The system already had an invalid label-visible override for
+  org.mate.background in 10.slint-appearance.gschema.override. Normal
+  cache generation ignores that override and succeeds; strict validation
+  of the entire system schema directory fails on this existing warning.
