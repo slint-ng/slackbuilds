@@ -694,9 +694,6 @@ if [[ -n "$txz_file" ]]; then
     kernel-source)
       add_payload_check "usr/src/linux-${pkgver}/" "kernel source tree"
       ;;
-    modules-installer)
-      add_payload_check "lib/modules/${pkgver}/" "installer modules tree"
-      ;;
     kernel-firmware)
       add_payload_check "lib/firmware/" "kernel firmware tree"
       add_payload_check "usr/doc/kernel-firmware-${pkgver}/WHENCE.linux-firmware" "kernel firmware docs"

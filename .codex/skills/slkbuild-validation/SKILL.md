@@ -35,7 +35,6 @@ It accepts either:
 - `bash .codex/skills/slkbuild-validation/scripts/validate_pkg.sh k/sof-firmware`
 - `bash .codex/skills/slkbuild-validation/scripts/validate_pkg.sh k/firmware-installer`
 - `bash .codex/skills/slkbuild-validation/scripts/validate_pkg.sh k/kernel`
-- `bash .codex/skills/slkbuild-validation/scripts/validate_pkg.sh k/modules-installer`
 - `bash .codex/skills/slkbuild-validation/scripts/validate_pkg.sh a/kernel-firmware`
 - For conversion validation, require a baseline comparison:
   `bash .codex/skills/slkbuild-validation/scripts/validate_pkg.sh --require-baseline a/dcron`
@@ -91,8 +90,8 @@ It accepts either:
 - The validator derives package name/version from the built `.txz`, so package
   directory and package artifact names may differ.
 - Split kernel packages are validated with package-specific payload checks for:
-  `kernel`, `kernel-headers`, `kernel-source`, `modules-installer`,
-  and `kernel-firmware`.
+  `kernel`, `kernel-headers`, `kernel-source`, and
+  `kernel-firmware`.
 - Validation is build-only. For live kernel rollouts, initramfs/boot menu checks
   still require post-install verification (`dracut`, `update-grub`,
   `list_boot_entries`, and post-reboot `uname -r`).
