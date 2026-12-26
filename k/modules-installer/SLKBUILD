@@ -2,7 +2,7 @@
 # Packager: Didier Spaier didieratslintdotfr
 
 pkgname=modules-installer
-pkgver=7.0.10
+pkgver=7.3.7
 pkgrel=1slint
 arch=x86_64
 source=()
