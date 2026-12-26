@@ -7,9 +7,9 @@ pkgver=2.0
 pkgrel=1slint
 arch=noarch
 docs=("LICENSE" "README.html")
-url=https://github.com/DidierSpaier/absm.git
+url=https://github.com/slint-ng/absm.git
 options=('nosrcpack')
-source=(https://github.com/DidierSpaier/absm/archive/refs/tags/v2.0.tar.gz)
+source=(https://github.com/slint-ng/absm/archive/refs/tags/v2.0.tar.gz)
 
 slackdesc=\
 (
@@ -18,7 +18,7 @@ slackdesc=\
 "absm allows to create, delete, list and restore snapshots of the"
 "root subvolume mounted as /, excluding the /home directory."
 
-"URL: https://github.com/DidierSpaier/absm"
+"URL: https://github.com/slint-ng/absm"
 )
 
 doinst() {

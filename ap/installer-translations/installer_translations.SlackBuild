@@ -2,9 +2,9 @@
 # shellcheck disable=SC1090
 # The installer-translations package contains translations of messages displayed by 0configuration
 # scripts included in the Slint installer, thanks to the translators of the Slint project.
-# We get the translations from the repository https://github.com/DidierSpaier/slint-translations
+# We get the translations from the repository https://github.com/slint-ng/slint-translations
 # As the PO files are stored initially in https://crowdin.com/project/slint/translations
-# make sure that the files in https://github.com/DidierSpaier/slint-translations be up to date
+# make sure that the files in https://github.com/slint-ng/slint-translations be up to date
 # before running this scripts.
 
 # This script also allows to prepare translations for alternative unofficial installers for
@@ -30,11 +30,11 @@ mkdir -p "$PKG"/wip
 export LANG=en_US.utf8
 # Get the files
 rm -rf slint-translations
-git clone https://github.com/DidierSpaier/slint-translations.git
+git clone https://github.com/slint-ng/slint-translations.git
 SLINTDOCS=$CWD/slint-translations
 rm -f SeTlocales
-# Get te file SeTlocales from https://github.com/DidierSpaier/build_ISO/tree/main/misc
-wget https://raw.githubusercontent.com/DidierSpaier/build_ISO/refs/heads/main/misc/SeTlocales
+# Get te file SeTlocales from https://github.com/slint-ng/build_ISO/tree/main/misc
+wget https://raw.githubusercontent.com/slint-ng/build_ISO/refs/heads/main/misc/SeTlocales
 
 # Build the PO files
 # We first need to format the PO files in such a way that msggrep will

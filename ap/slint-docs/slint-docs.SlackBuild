@@ -22,7 +22,7 @@ mkdir -p "$CWD"/pkg2/install
 cp "$CWD"/start-slint-doc "$CWD"/pkg/bin || exit
 cp "$CWD"/slint-documentation.desktop "$CWD"/pkg/usr/share/applications/ || exit
 rm -rf slint-translations
-git clone https://github.com/DidierSpaier/slint-translations.git
+git clone https://github.com/slint-ng/slint-translations.git
 SLINTDOCS="$CWD"/slint-translations
 asciidoctor "$SLINTDOCS"/sources/HandBook/HandBook.adoc -o "$TARGET"/en_US.HandBook.html
 cp "$SLINTDOCS"/sources/HandBook/HandBook.adoc "$TARGET"/
