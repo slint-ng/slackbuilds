@@ -1,0 +1,119 @@
+#!/bin/bash
+# shellcheck shell=bash disable=SC2034,SC2154
+# Maintainer: Storm Dragon <storm_dragon@stormux.org>
+
+pkgname=clarus
+pkgver=1.0.0.r486.g881115c
+pkgrel=1slint
+_commit=881115cef2b8d31b4f7951249d319abbcd0f4102
+_zigVersion=0.17.1
+arch=('x86_64')
+url="https://github.com/Mudb0y/clarus"
+license=('MIT' 'BSD-2-Clause' 'BSD-3-Clause' 'CC0-1.0' 'CC-BY-3.0'
+         'CC-BY-4.0' 'Unicode-3.0' 'WordNet')
+depends=('glibc' 'speech-dispatcher')
+makedepends=('pkg-config' 'python3')
+source=("https://github.com/Mudb0y/clarus/archive/$_commit.tar.gz"
+        "https://ziglang.org/download/$_zigVersion/zig-x86_64-linux-$_zigVersion.tar.xz"
+        'clarus-speechd-enable'
+        'speechd-lib64.patch'
+        'SHA256SUMS')
+options=('nosrcpack' 'noautodotnew')
+
+slackdesc=(
+#|-----handy-ruler------------------------------------------------------|
+"$pkgname (formant text-to-speech engine)"
+"Clarus provides speech synthesis in fifteen languages, a command-line"
+"program, and a native Speech Dispatcher output module."
+"The MIT-licensed engine embeds language data with open licenses."
+"This package includes the C API and legacy ECI compatibility library."
+"Run clarus-speechd-enable to register it in a user configuration."
+"Run clarus-speechd-enable --system as root for system configuration."
+"Restart Speech Dispatcher only when it is safe to lose speech briefly."
+""
+"HomePage: https://github.com/Mudb0y/clarus"
+)
+
+doinst() {
+  config() {
+    newPath=$1
+    oldPath=${newPath%.new}
+    if [ ! -r "$oldPath" ]; then
+      mv "$newPath" "$oldPath"
+    elif [ "$(md5sum < "$oldPath")" = "$(md5sum < "$newPath")" ]; then
+      rm -f "$newPath"
+    fi
+  }
+
+  config etc/speech-dispatcher/modules/clarus.conf.new
+  if [ -x sbin/ldconfig ]; then
+    sbin/ldconfig
+  fi
+  printf '%s\n' \
+    'Clarus and its Speech Dispatcher module are installed.' \
+    'Run clarus-speechd-enable as your normal user to register it if needed.' \
+    'Run clarus-speechd-enable --system as root for system configuration.' \
+    'When replacing OpenEVV, review old AddModule and DefaultModule settings.' \
+    'Warning: restarting Speech Dispatcher temporarily stops speech.' \
+    'Restart it only from a session you can recover without hearing.'
+}
+
+build() {
+  local sourceDir="$SRC/clarus-$_commit"
+  local libDir="$PKG/usr/lib${LIBDIRSUFFIX}"
+  local docDir="$PKG/usr/doc/$pkgname-$pkgver"
+  local -a zigOptions=(-Doptimize=ReleaseSmall -Deci -Dspeechd=/usr
+                      -Dtarget=x86_64-linux-gnu.2.28 "-j${numjobs:-2}")
+
+  # slkbuild 1.4 does not check checksum arrays. Verify before using Zig.
+  (cd "$SRC" && sha256sum -c SHA256SUMS) || return 1
+  export PATH="$SRC/zig-x86_64-linux-$_zigVersion:$PATH"
+  export ZIG="$SRC/zig-x86_64-linux-$_zigVersion/zig"
+  export ZIG_GLOBAL_CACHE_DIR="$SRC/zig-global-cache"
+  export ZIG_LOCAL_CACHE_DIR="$SRC/zig-local-cache"
+  [ "$(zig version)" = "$_zigVersion" ] || return 1
+
+  cd "$sourceDir" || return 1
+  patch -Np1 -i "$SRC/speechd-lib64.patch" || return 1
+  zig build install dist "${zigOptions[@]}" || return 1
+  # A pipe disables Zig's terminal progress, including in nested build tests.
+  (set -o pipefail
+   CLARUS_NO_SKIP=1 zig build test "${zigOptions[@]}" 2>&1 | cat) || return 1
+
+  mkdir -p "$SRC/staging" || return 1
+  tar --no-same-owner -xzf zig-out/dist/clarus-linux-x86_64.tar.gz \
+    -C "$SRC/staging" || return 1
+  DESTDIR="$PKG" "$SRC/staging/clarus/install" --prefix /usr \
+    --libdir "/usr/lib${LIBDIRSUFFIX}" \
+    --module-dir "/usr/lib${LIBDIRSUFFIX}/speech-dispatcher-modules" || return 1
+  cp -P zig-out/lib/libeci.so* "$libDir/" || return 1
+  install -Dm0644 zig-out/include/eci.h "$PKG/usr/include/eci.h" || return 1
+  install -Dm0644 speechd/clarus.conf \
+    "$PKG/etc/speech-dispatcher/modules/clarus.conf.new" || return 1
+  install -Dm0755 "$SRC/clarus-speechd-enable" \
+    "$PKG/usr/bin/clarus-speechd-enable" || return 1
+
+  # Preserve the distribution's complete set of required language-data notices.
+  mkdir -p "$PKG/usr/doc" || return 1
+  mv "$PKG/usr/share/doc/clarus" "$docDir" || return 1
+  rmdir "$PKG/usr/share/doc" || return 1
+  install -m0644 README.md docs/using.md docs/speech-dispatcher.md \
+    "$startdir/README" "$docDir/" || return 1
+  # Also cover the module, which slkbuild does not normalize separately.
+  chown -R root:root "$PKG" || return 1
+
+  # Exercise the staged executable and libraries without installing or playing.
+  LD_LIBRARY_PATH="$libDir" "$PKG/usr/bin/clarus" \
+    -o "$SRC/clarus-smoke.wav" 'Clarus package test.' || return 1
+  python3 -c 'import sys, wave
+with wave.open(sys.argv[1], "rb") as wav:
+    assert wav.getnframes() > 0 and wav.getframerate() == 11025
+    assert wav.getnchannels() == 1 and wav.getsampwidth() == 2
+' "$SRC/clarus-smoke.wav" || return 1
+  LD_LIBRARY_PATH="$libDir" ldd \
+    "$libDir/speech-dispatcher-modules/sd_clarus" > "$SRC/clarus-ldd.txt" || return 1
+  cat "$SRC/clarus-ldd.txt"
+  if grep -q 'not found' "$SRC/clarus-ldd.txt"; then
+    return 1
+  fi
+}

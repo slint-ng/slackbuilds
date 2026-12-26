@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# shellcheck source-path=SCRIPTDIR
+set -euo pipefail
+
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+  printf '%s\n' 'Usage: build-clarus' \
+    'Build Clarus without installing it; stage the package and .dep in ~/staging.' \
+    'Full output: /tmp/build-clarus.log. Optional environment: JOBS (default 2).'
+  exit 0
+fi
+if (( $# != 0 )); then
+  echo 'Usage: build-clarus' >&2
+  exit 2
+fi
+
+export PATH="/sbin:/usr/sbin:/usr/local/sbin:$PATH"
+export PKGEXT=txz
+export numjobs=${JOBS:-2}
+[[ $numjobs =~ ^[1-9][0-9]*$ ]] || { echo 'JOBS must be a positive integer.' >&2; exit 2; }
+[[ $(uname -m) == x86_64 ]] || { echo 'This recipe requires x86_64 Slint.' >&2; exit 1; }
+for commandName in fakeroot slkbuild curl sha256sum patch pkg-config python3 ldd; do
+  command -v "$commandName" >/dev/null || { echo "Missing command: $commandName" >&2; exit 1; }
+done
+pkg-config --atleast-version=0.12 speech-dispatcher || {
+  echo 'Speech Dispatcher 0.12 or later with development files is required.' >&2
+  exit 1
+}
+[[ -f /usr/include/speech-dispatcher/spd_module_main.h && -e /usr/lib64/libspeechd_module.so ]] || {
+  echo 'Missing Speech Dispatcher module headers or /usr/lib64/libspeechd_module.so.' >&2
+  exit 1
+}
+
+scriptDir=$(dirname "$(readlink -f -- "$0")")
+repoRoot=$(cd "$scriptDir/../.." && pwd -P)
+stagingDir="$HOME/staging"
+logPath=/tmp/build-clarus.log
+workDir=$(mktemp -d /tmp/build-clarus.XXXXXX)
+export GIT_CEILING_DIRECTORIES="$workDir"
+
+finish() {
+  local result=$?
+  if (( result == 0 )); then
+    rm -rf -- "$workDir"
+    printf 'Clarus package and matching .dep staged in %s\nLog: %s\n' "$stagingDir" "$logPath"
+  else
+    printf 'Clarus build failed (exit %s).\nLog: %s\nWork directory: %s\n' \
+      "$result" "$logPath" "$workDir" >&2
+  fi
+}
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+run_build() {
+  local sourceUrl sourceFile artifactName
+  printf 'Build directory: %s\n' "$workDir"
+  mkdir -p "$workDir/ap/clarus" "$stagingDir"
+  cp "$repoRoot/build-package.sh" "$workDir/"
+  cp "$scriptDir/SLKBUILD" "$scriptDir/clarus.dep" "$workDir/ap/clarus/"
+  cd "$workDir/ap/clarus"
+  # Source metadata only; slkbuild later calls build() under fakeroot.
+  # shellcheck source=SLKBUILD
+  source ./SLKBUILD
+  for sourceUrl in "${source[@]}"; do
+    sourceFile=${sourceUrl##*/}
+    case $sourceUrl in
+      https://*) curl -fLsS --retry 3 --output "$sourceFile" "$sourceUrl" ;;
+      *) cp "$scriptDir/$sourceFile" "$sourceFile" ;;
+    esac
+  done
+  sha256sum -c SHA256SUMS
+  cd "$workDir"
+  ./build-package.sh --no-install --only -s "$workDir/artifacts" ap/clarus
+  # --only does not load plain .dep metadata; name it for the exact artifact.
+  artifactName="$pkgname-$pkgver-${arch[0]}-$pkgrel"
+  [[ -s "$workDir/artifacts/$artifactName.txz" ]]
+  cp "$workDir/ap/clarus/clarus.dep" "$workDir/artifacts/$artifactName.dep"
+  cp "$workDir/artifacts/$artifactName.txz" "$workDir/artifacts/$artifactName.dep" "$stagingDir/"
+  printf 'Staged %s.txz and %s.dep\n' "$artifactName" "$artifactName"
+}
+
+printf 'Building Clarus with %s jobs. Full output: %s\n' "$numjobs" "$logPath"
+run_build > "$logPath" 2>&1

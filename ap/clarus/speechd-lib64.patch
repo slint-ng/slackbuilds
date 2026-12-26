@@ -1,0 +1,11 @@
+--- a/build.zig
++++ b/build.zig
+@@ -1605,6 +1605,8 @@
+     module.addSystemIncludePath(dir.path(b, "include/speech-dispatcher"));
+     // lib/ of the prefix, or its multiarch directory (Debian's /usr/lib/x86_64-linux-gnu).
+     module.addLibraryPath(dir.path(b, "lib"));
++    // Slackware and Slint install their 64-bit libraries in lib64/.
++    module.addLibraryPath(dir.path(b, "lib64"));
+     const t = config.target.result;
+     module.addLibraryPath(dir.path(b, b.fmt("lib/{t}-linux-gnu", .{t.cpu.arch})));
+     // libspeechd_module calls back into this executable by symbol name.

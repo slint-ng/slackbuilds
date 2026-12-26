@@ -1,0 +1,31 @@
+Clarus is a formant text-to-speech engine with fifteen languages, a CLI,
+a Speech Dispatcher module, a C API and legacy ECI compatibility library.
+The engine is MIT licensed; language-data licenses and required notices
+are included in the package's documentation directory.
+
+Build on x86_64 Slint using ./build-clarus as your normal user. It uses
+an isolated work directory, verifies all sources, and downloads Zig
+0.17.1 for this build only. Slint's older Zig package is not sufficient.
+The pinned source snapshot matches the supplied Arch clarus-git recipe.
+
+Runtime dependencies: glibc, speech-dispatcher (0.12 or later).
+Build prerequisites: fakeroot, slkbuild, curl, patch, pkg-config, python3,
+and the installed Speech Dispatcher headers and libspeechd_module.so.
+The runner uses build-package.sh --no-install --only and writes the
+package and matching .dep file to ~/staging. Full output is saved to
+/tmp/build-clarus.log. JOBS controls parallelism (default 2).
+
+The build runs the upstream test suite with CLARUS_NO_SKIP=1, including
+Speech Dispatcher protocol and installer tests. It also checks staged
+CLI WAV output and module library resolution. No live speech service
+is restarted. Failed build directories are retained for diagnosis;
+successful builds remove their temporary work directories.
+
+Clarus replaces the OpenEVV recipe in this collection. It does not
+rewrite existing speechd.conf files or remove installed packages.
+Before removing openevv or openevv-git, register Clarus with
+clarus-speechd-enable (use --system as root for system configuration).
+Check any DefaultModule "openevv" and per-application OutputModule
+settings, select clarus where desired, and remove obsolete AddModule
+"openevv" entries. Keep a recoverable session while testing the change.
+Restart Speech Dispatcher only when a temporary loss of speech is safe.

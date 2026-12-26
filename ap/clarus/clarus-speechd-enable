@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# Register sd_clarus in a Speech Dispatcher configuration that lists its modules explicitly.
+
+set -eu
+
+usage() {
+    echo 'Usage: clarus-speechd-enable [--remove] [--system | --config-dir DIRECTORY]'
+    echo ''
+    echo 'Speech Dispatcher discovers installed modules by itself only while speechd.conf'
+    echo 'has no AddModule lines. When it has some, this command adds Clarus beside them,'
+    echo 'keeping a backup of the previous file. Otherwise nothing needs to change.'
+    echo ''
+    echo 'With no option, change the current user configuration. When run as root,'
+    echo 'the default is the system configuration in /etc/speech-dispatcher.'
+    echo ''
+    echo '  --remove                remove the Clarus registration instead'
+    echo '  --system                use /etc/speech-dispatcher'
+    echo '  --config-dir DIRECTORY  use DIRECTORY, which contains speechd.conf'
+    echo '  -h, --help              show this help'
+}
+
+print_restart_warning() {
+    echo 'Speech Dispatcher reads the change the next time it starts.'
+    echo 'Warning: restarting Speech Dispatcher temporarily stops speech.'
+    echo 'Continue only from a session you can recover without hearing.'
+    echo 'Restart Speech Dispatcher with: killall speech-dispatcher'
+}
+
+# Replace configPath with tempPath, keeping its mode and owner.
+replace_config() {
+    chmod --reference="${configPath}" "${tempPath}"
+    chown --reference="${configPath}" "${tempPath}"
+    mv -f -- "${tempPath}" "${configPath}"
+    trap - EXIT
+}
+
+configRoot=
+systemMode=0
+removeMode=0
+
+while (( $# > 0 )); do
+    case $1 in
+        --remove)
+            removeMode=1
+            ;;
+        --system)
+            configRoot=/etc/speech-dispatcher
+            systemMode=1
+            ;;
+        --config-dir)
+            shift
+            if (( $# == 0 )); then
+                echo '--config-dir requires a directory.' >&2
+                usage >&2
+                exit 2
+            fi
+            configRoot=$1
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+if [[ -z ${configRoot} ]]; then
+    if (( EUID == 0 )); then
+        configRoot=/etc/speech-dispatcher
+        systemMode=1
+    else
+        configRoot=${XDG_CONFIG_HOME:-${HOME}/.config}/speech-dispatcher
+    fi
+fi
+
+if (( systemMode == 1 && EUID != 0 )); then
+    echo '--system must be run as root, normally through sudo.' >&2
+    exit 1
+fi
+
+configPath=${configRoot}/speechd.conf
+backupPath=${configPath}.clarus.bak
+markerLine='# Clarus module added by clarus-speechd-enable'
+moduleLine='AddModule "clarus" "sd_clarus" "clarus.conf"'
+addModulePattern='^[[:space:]]*AddModule([[:space:]]|$)'
+clarusPattern='^[[:space:]]*AddModule[[:space:]]+("clarus"|clarus)([[:space:]]|$)'
+
+if [[ ! -f ${configPath} ]]; then
+    echo "No configuration exists at ${configPath}."
+    echo 'Speech Dispatcher discovers Clarus there by itself; no change is needed.'
+    exit 0
+fi
+
+hasClarus=0
+otherModuleCount=0
+
+while IFS= read -r line || [[ -n ${line} ]]; do
+    if grep -Eqi -- "${clarusPattern}" <<< "${line}"; then
+        hasClarus=1
+    elif grep -Eqi -- "${addModulePattern}" <<< "${line}"; then
+        ((otherModuleCount += 1))
+    fi
+done < "${configPath}"
+
+if (( removeMode == 1 )); then
+    if (( hasClarus == 0 )); then
+        echo "No Clarus registration was found in ${configPath}; no change is needed."
+        exit 0
+    fi
+    tempPath=$(mktemp "${configPath}.clarus.XXXXXX")
+    trap 'rm -f "${tempPath}"' EXIT
+    # A blank line is held back one line, so the one written before the marker goes with it.
+    pendingBlank=0
+    while IFS= read -r line || [[ -n ${line} ]]; do
+        if [[ ${line} == "${markerLine}" ]]; then
+            pendingBlank=0
+            continue
+        fi
+        if grep -Eqi -- "${clarusPattern}" <<< "${line}"; then
+            echo "Removing Clarus registration: ${line}"
+            continue
+        fi
+        if (( pendingBlank == 1 )); then
+            echo '' >> "${tempPath}"
+            pendingBlank=0
+        fi
+        if [[ -z ${line} ]]; then
+            pendingBlank=1
+            continue
+        fi
+        echo "${line}" >> "${tempPath}"
+    done < "${configPath}"
+    if (( pendingBlank == 1 )); then
+        echo '' >> "${tempPath}"
+    fi
+    cp -p -- "${configPath}" "${backupPath}"
+    replace_config
+    echo "Removed the Clarus registration from ${configPath}"
+    echo "Previous configuration backup: ${backupPath}"
+    print_restart_warning
+    exit 0
+fi
+
+if (( hasClarus == 1 )); then
+    echo "Clarus is already registered in ${configPath}; no change is needed."
+    exit 0
+fi
+
+if (( otherModuleCount == 0 )); then
+    echo "${configPath} lists no modules explicitly."
+    echo 'Speech Dispatcher discovers Clarus by itself; no change is needed.'
+    exit 0
+fi
+
+tempPath=$(mktemp "${configPath}.clarus.XXXXXX")
+trap 'rm -f "${tempPath}"' EXIT
+cp -- "${configPath}" "${tempPath}"
+printf '\n%s\n%s\n' "${markerLine}" "${moduleLine}" >> "${tempPath}"
+cp -p -- "${configPath}" "${backupPath}"
+replace_config
+echo "Added Clarus beside the explicit modules in ${configPath}"
+echo "Previous configuration backup: ${backupPath}"
+print_restart_warning
